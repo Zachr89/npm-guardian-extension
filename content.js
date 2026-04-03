@@ -1,0 +1,209 @@
+// Content script injected into npmjs.com package pages
+
+(function() {
+  'use strict';
+
+  // Only run on package detail pages
+  if (!window.location.pathname.startsWith('/package/')) {
+    return;
+  }
+
+  const packageName = window.location.pathname.split('/package/')[1].split('/')[0];
+  
+  // Create and inject security badge container
+  function injectSecurityBadge() {
+    const sidebar = document.querySelector('aside');
+    if (!sidebar) {
+      setTimeout(injectSecurityBadge, 500);
+      return;
+    }
+
+    const container = document.createElement('div');
+    container.id = 'npm-guardian-badge';
+    container.innerHTML = `
+      <div class="npm-guardian-loading">
+        <div class="spinner"></div>
+        <p>Analyzing security...</p>
+      </div>
+    `;
+    
+    sidebar.insertBefore(container, sidebar.firstChild);
+    
+    // Request analysis from background script
+    chrome.runtime.sendMessage(
+      { action: 'analyzePackage', packageName },
+      response => {
+        if (response.success) {
+          displaySecurityBadge(response.data);
+        } else {
+          displayError(response.error);
+        }
+      }
+    );
+  }
+
+  function displaySecurityBadge(audit) {
+    const container = document.getElementById('npm-guardian-badge');
+    const { analysis, downloads } = audit;
+    
+    const gradeColor = {
+      'A': '#10b981',
+      'B': '#3b82f6',
+      'C': '#f59e0b',
+      'D': '#ef4444',
+      'F': '#dc2626'
+    }[analysis.grade];
+
+    container.innerHTML = `
+      <div class="npm-guardian-header">
+        <div class="npm-guardian-logo">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M10 2L2 6V14L10 18L18 14V6L10 2Z" stroke="currentColor" stroke-width="2"/>
+            <path d="M10 10L6 8V12L10 14L14 12V8L10 10Z" fill="currentColor"/>
+          </svg>
+          <span>NPM Guardian</span>
+        </div>
+        <div class="npm-guardian-grade" style="background: ${gradeColor}">
+          ${analysis.grade}
+        </div>
+      </div>
+      
+      <div class="npm-guardian-score">
+        <div class="score-bar">
+          <div class="score-fill" style="width: ${analysis.score}%; background: ${gradeColor}"></div>
+        </div>
+        <div class="score-label">Risk Score: ${analysis.score}/100</div>
+      </div>
+      
+      <div class="npm-guardian-flags">
+        ${analysis.flags.map(flag => `
+          <div class="flag flag-${flag.severity}">
+            <span class="flag-icon">${getSeverityIcon(flag.severity)}</span>
+            <span class="flag-message">${flag.message}</span>
+          </div>
+        `).join('')}
+        ${analysis.flags.length === 0 ? '<p class="no-flags">No security flags detected ✓</p>' : ''}
+      </div>
+      
+      <div class="npm-guardian-actions">
+        <button id="npm-guardian-report" class="btn-primary">
+          Generate Report
+        </button>
+        <button id="npm-guardian-share" class="btn-secondary">
+          Share Badge
+        </button>
+      </div>
+      
+      <div class="npm-guardian-footer">
+        <a href="#" id="npm-guardian-upgrade">
+          Upgrade to Pro for CVE scanning →
+        </a>
+      </div>
+    `;
+
+    // Add event listeners
+    document.getElementById('npm-guardian-report').addEventListener('click', () => {
+      generateReport(audit);
+    });
+
+    document.getElementById('npm-guardian-share').addEventListener('click', () => {
+      shareBadge(audit);
+    });
+
+    document.getElementById('npm-guardian-upgrade').addEventListener('click', (e) => {
+      e.preventDefault();
+      window.open('https://supply-chain-security-academy.vercel.app/?ref=extension', '_blank');
+    });
+  }
+
+  function getSeverityIcon(severity) {
+    const icons = {
+      'critical': '🔴',
+      'high': '🟠',
+      'medium': '🟡',
+      'low': '🟢'
+    };
+    return icons[severity] || '⚪';
+  }
+
+  function displayError(error) {
+    const container = document.getElementById('npm-guardian-badge');
+    container.innerHTML = `
+      <div class="npm-guardian-error">
+        <p>Failed to analyze package: ${error}</p>
+      </div>
+    `;
+  }
+
+  function generateReport(audit) {
+    const { packageName, analysis, downloads, version } = audit;
+    
+    const report = `# NPM Guardian Security Report
+
+## Package: ${packageName}@${version}
+
+**Security Grade:** ${analysis.grade}
+**Risk Score:** ${analysis.score}/100
+**Weekly Downloads:** ${downloads.toLocaleString()}
+
+## Security Flags (${analysis.flags.length})
+
+${analysis.flags.map(flag => `
+- **[${flag.severity.toUpperCase()}]** ${flag.message}
+`).join('\n')}
+
+${analysis.flags.length === 0 ? 'No security issues detected.' : ''}
+
+## Recommendations
+
+${analysis.score > 60 ? '⚠️ **High Risk**: Review this package carefully before use. Consider alternatives.' : ''}
+${analysis.score > 40 && analysis.score <= 60 ? '⚠️ **Medium Risk**: Audit this package before production use.' : ''}
+${analysis.score <= 40 ? '✅ **Low Risk**: This package shows good security characteristics.' : ''}
+
+---
+Generated by NPM Guardian Browser Extension
+Report Date: ${new Date().toLocaleString()}
+`;
+
+    // Copy to clipboard
+    navigator.clipboard.writeText(report).then(() => {
+      showToast('Report copied to clipboard!');
+    });
+  }
+
+  function shareBadge(audit) {
+    const { packageName, analysis } = audit;
+    const shareUrl = `https://npm-guardian.dev/share/${packageName}`;
+    const shareText = `I just audited ${packageName} with NPM Guardian! Security Grade: ${analysis.grade} 🛡️\n\n${shareUrl}`;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: `${packageName} Security Audit`,
+        text: shareText
+      });
+    } else {
+      navigator.clipboard.writeText(shareText).then(() => {
+        showToast('Share text copied to clipboard!');
+      });
+    }
+  }
+
+  function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'npm-guardian-toast';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.classList.add('show');
+    }, 10);
+    
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+
+  // Initialize
+  injectSecurityBadge();
+})();

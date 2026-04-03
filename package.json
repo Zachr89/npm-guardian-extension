@@ -1,0 +1,20 @@
+{
+  "name": "npm-guardian-extension",
+  "version": "1.0.0",
+  "description": "Real-time security scoring for npm packages with gamified auditing",
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p dist && cp -r manifest.json background.js content.js content.css popup.html popup.css popup.js icons dist/",
+    "pack": "npm run build && cd dist && zip -r ../npm-guardian-extension.zip .",
+    "dev": "echo 'Load unpacked extension from root directory in chrome://extensions'"
+  },
+  "keywords": [
+    "npm",
+    "security",
+    "supply-chain",
+    "chrome-extension",
+    "vulnerability"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

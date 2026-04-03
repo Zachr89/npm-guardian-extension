@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Icon Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f0f0f0;
+    }
+    #canvas { display: none; }
+    .preview {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .preview img {
+      border: 1px solid #ccc;
+      background: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>NPM Guardian Icons</h1>
+  <p>Right-click on each icon below and save as icon16.png, icon48.png, icon128.png</p>
+  
+  <canvas id="canvas"></canvas>
+  
+  <div class="preview">
+    <div>
+      <h3>16x16</h3>
+      <img id="icon16" />
+    </div>
+    <div>
+      <h3>48x48</h3>
+      <img id="icon48" />
+    </div>
+    <div>
+      <h3>128x128</h3>
+      <img id="icon128" />
+    </div>
+  </div>
+
+  <script>
+    function generateIcon(size) {
+      const canvas = document.getElementById('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      
+      // Background gradient
+      const gradient = ctx.createLinearGradient(0, 0, size, size);
+      gradient.addColorStop(0, '#3b82f6');
+      gradient.addColorStop(1, '#2563eb');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size, size);
+      
+      // Shield shape
+      ctx.strokeStyle = 'white';
+      ctx.fillStyle = 'white';
+      ctx.lineWidth = size * 0.08;
+      
+      const centerX = size / 2;
+      const centerY = size / 2;
+      const shieldSize = size * 0.6;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY - shieldSize / 2);
+      ctx.lineTo(centerX + shieldSize / 2, centerY);
+      ctx.lineTo(centerX, centerY + shieldSize / 2);
+      ctx.lineTo(centerX - shieldSize / 2, centerY);
+      ctx.closePath();
+      ctx.stroke();
+      
+      // Inner check mark
+      const checkSize = size * 0.25;
+      ctx.beginPath();
+      ctx.moveTo(centerX - checkSize / 3, centerY);
+      ctx.lineTo(centerX - checkSize / 8, centerY + checkSize / 3);
+      ctx.lineTo(centerX + checkSize / 2, centerY - checkSize / 3);
+      ctx.lineWidth = size * 0.1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      
+      return canvas.toDataURL();
+    }
+    
+    document.getElementById('icon16').src = generateIcon(16);
+    document.getElementById('icon48').src = generateIcon(48);
+    document.getElementById('icon128').src = generateIcon(128);
+  </script>
+</body>
+</html>

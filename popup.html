@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NPM Guardian</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <div class="logo">
+        <svg width="24" height="24" viewBox="0 0 20 20" fill="none">
+          <path d="M10 2L2 6V14L10 18L18 14V6L10 2Z" stroke="currentColor" stroke-width="2"/>
+          <path d="M10 10L6 8V12L10 14L14 12V8L10 10Z" fill="currentColor"/>
+        </svg>
+        <h1>NPM Guardian</h1>
+      </div>
+    </header>
+
+    <div class="stats-section">
+      <div class="stat-card">
+        <div class="stat-value" id="total-audits">0</div>
+        <div class="stat-label">Packages Audited</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="streak">
+          <span id="streak-number">0</span>
+          <span class="streak-emoji">🔥</span>
+        </div>
+        <div class="stat-label">Day Streak</div>
+      </div>
+    </div>
+
+    <div class="recent-section">
+      <h2>Recent Audits</h2>
+      <div id="recent-audits" class="recent-list">
+        <p class="empty-state">No audits yet. Visit an npm package page to get started!</p>
+      </div>
+    </div>
+
+    <div class="leaderboard-section">
+      <h2>Global Leaderboard</h2>
+      <div class="leaderboard-preview">
+        <div class="leaderboard-item">
+          <span class="rank">#1</span>
+          <span class="username">security_pro</span>
+          <span class="score">2,847</span>
+        </div>
+        <div class="leaderboard-item">
+          <span class="rank">#2</span>
+          <span class="username">package_auditor</span>
+          <span class="score">2,103</span>
+        </div>
+        <div class="leaderboard-item">
+          <span class="rank">#3</span>
+          <span class="username">npm_detective</span>
+          <span class="score">1,894</span>
+        </div>
+        <div class="leaderboard-item your-rank">
+          <span class="rank">#247</span>
+          <span class="username">You</span>
+          <span class="score" id="your-score">0</span>
+        </div>
+      </div>
+      <button class="btn-secondary" id="view-full-leaderboard">
+        View Full Leaderboard
+      </button>
+    </div>
+
+    <div class="actions-section">
+      <button class="btn-primary" id="upgrade-pro">
+        🚀 Upgrade to Pro
+      </button>
+      <div class="pro-features">
+        <p>Pro features:</p>
+        <ul>
+          <li>✓ Real-time CVE scanning</li>
+          <li>✓ Dependency tree analysis</li>
+          <li>✓ Team dashboards</li>
+          <li>✓ Custom rule engine</li>
+        </ul>
+      </div>
+    </div>
+
+    <footer class="popup-footer">
+      <a href="#" id="settings-link">Settings</a>
+      <a href="https://supply-chain-security-academy.vercel.app" target="_blank">Training Academy</a>
+      <a href="#" id="feedback-link">Feedback</a>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
